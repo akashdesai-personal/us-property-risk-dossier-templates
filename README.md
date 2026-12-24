@@ -1,6 +1,6 @@
-# US Property Risk Dossier: FEMA Flood, EPA & NRI
+# US Property Risk Dossier: Zillow / Redfin Flood, EPA & NRI Enricher
 
-**One API call. Five official US government sources. Agent-ready JSON.**
+**One API call. Five official US government sources. Built to chain onto Zillow, Redfin & Realtor.com datasets or run via Apify MCP.**
 
 Enrich any US street address—or chain directly from Zillow, Redfin, Realtor.com, Clay, or CSV datasets—with **FEMA Flood Zones (NFHL)**, **FEMA National Risk Index (NRI)** hazards, **EPA ECHO** regulated & Superfund facilities, and **US Census ACS 5-Year** tract demographics.
 
@@ -175,6 +175,19 @@ Pass listings directly from popular Apify real estate scrapers without writing g
 1. **`records[]` (Recommended for MCP, n8n, Make, Clay):** Pass an inline JSON array of listing objects.
 2. **`datasetUrl` (HTTPS JSON or CSV):** Pass an exported dataset URL from any scraper, S3 bucket, or spreadsheet export.
 3. **`sourceDatasetId`:** Pass an Apify Dataset ID accessible under your caller permissions.
+
+### Zero-Code Apify Chaining (`maxcopell/zillow-detail-scraper` / `tri_angle/redfin-search`)
+
+1. Open your Zillow, Redfin, or Realtor.com scraper in Apify Console and go to **Integrations -> Add Webhook / Connect Actor**.
+2. Target `enthralled_watermill_ang/us-property-risk-dossier` on `ACTOR.RUN.SUCCEEDED` with payload:
+   ```json
+   {
+     "datasetUrl": "https://api.apify.com/v2/datasets/{{resource.defaultDatasetId}}/items?format=json&clean=true",
+     "detailLevel": "summary",
+     "includeSourceRecord": true
+   }
+   ```
+3. Every finished Zillow/Redfin scrape automatically produces a flood, EPA, NRI, and Census-enriched underwriting dataset with `priceToTractMedianRatio` and `rentToPriceMonthlyPct` attached.
 
 ### Auto-Detected Fields & Underwriting Ratios
 

@@ -1,0 +1,26 @@
+# US Property Risk Dossier (Apify PPE + MCP Actor)
+
+> One deterministic API/MCP call joining 5 official US government datasets (US Census Geocoder, FEMA NFHL Flood Zones, FEMA National Risk Index 18-peril, US EPA ECHO environmental/Superfund facilities, and US Census ACS 5-Year tract demographics). Built to chain directly onto Zillow, Redfin, and Realtor.com datasets or run via `mcp.apify.com`.
+
+## Live Endpoints
+- Apify Store: https://apify.com/enthralled_watermill_ang/us-property-risk-dossier
+- Pinned Apify MCP Server: https://mcp.apify.com/?actors=enthralled_watermill_ang~us-property-risk-dossier
+- Public Templates & 20-City Benchmark: https://github.com/akashdesai-personal/us-property-risk-dossier-templates
+
+## Pricing & Guardrails
+- Pay-Per-Event: $0.008 per verified property dossier ($8.00 / 1,000; Apify Bronze/Silver/Gold discounts enabled).
+- Zero-Charge Guarantee: $0.00 charged on invalid addresses, upstream 429/503/timeouts, or partial outages.
+- Permissions: LIMITED_PERMISSIONS (eligible for automatic discovery in mcp.apify.com).
+
+## Agent-First Token Modes (`detailLevel`)
+- `"verdict"`: <= 500 bytes/property (~386 B avg across 20 US cities) with deterministic 1-line `signal`, `flood`, `sfha`, `nri`, `epa`, `epaViol`, `medHome`, `tier`, `score`, `flags`, and optional `priceRatio`.
+- `"summary"` (default): ~3 KB/property with underwriting ratios and clickable primary-source citation URLs.
+- `"full"`: ~21 KB/property with up to 50 nearest EPA facilities sorted by Haversine distance and full FIRM/ACS metadata.
+
+## 1-Shot MCP Example Input
+```json
+{
+  "address": "1600 Ocean Dr, Miami Beach, FL 33139",
+  "detailLevel": "verdict"
+}
+```
