@@ -243,7 +243,7 @@ See [distribution/mcp-configs.md](./distribution/mcp-configs.md) for copy-paste 
 | `sourceDatasetId` | `string` | — | Optional Apify Dataset ID accessible under caller permissions. |
 | `addressField` | `string` | *(auto)* | Optional dot-path (e.g., `address.streetAddress`) overriding auto-detection. |
 | `maxItems` | `integer` | `50` | Hard safety cap on properties processed (`1–1000`). |
-| `detailLevel` | `string` | `"summary"` | `"verdict"` (~340 B), `"summary"` (~3 KB), or `"full"` (~20 KB). |
+| `detailLevel` | `string` | `"summary"` | `"verdict"` (~400 B, <= 500 B), `"summary"` (~3 KB), or `"full"` (~20 KB). |
 | `modules` | `string[]` | All 4 | Any subset of `["flood", "hazards", "environmental", "demographics"]`. |
 | `fields` | `string[]` | *(all)* | Optional allowlist of top-level keys to return. |
 | `epaRadiusMiles` | `number` | `1` | EPA ECHO search radius in miles (`0.1–5`). |

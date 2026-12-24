@@ -1,5 +1,8 @@
 """Minimal zero-dependency Python example calling us-property-risk-dossier.
 
+Informational pre-screening only — not a formal Phase I ESA, FEMA flood
+determination, property appraisal, insurance quote, or legal advice.
+
 Usage:
     APIFY_TOKEN=apify_api_... python3 examples/quickstart.py
 """

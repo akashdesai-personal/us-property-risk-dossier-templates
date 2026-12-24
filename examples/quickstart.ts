@@ -1,4 +1,5 @@
 // Minimal zero-dependency TypeScript/Node 20+ example calling us-property-risk-dossier
+// Informational pre-screening only — not a formal Phase I ESA, FEMA flood determination, appraisal, insurance quote, or legal advice.
 // Usage: APIFY_TOKEN=apify_api_... npx tsx examples/quickstart.ts
 
 const token = process.env.APIFY_TOKEN;

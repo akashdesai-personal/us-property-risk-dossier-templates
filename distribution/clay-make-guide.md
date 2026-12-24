@@ -10,7 +10,7 @@ Use `us-property-risk-dossier` to enrich property spreadsheets, Zillow/Redfin sc
 - **Method:** `POST`
 - **Endpoint:**
   ```text
-  https://api.apify.com/v2/acts/<YOUR_APIFY_USERNAME>~us-property-risk-dossier/run-sync-get-dataset-items?token={{APIFY_TOKEN}}
+  https://api.apify.com/v2/acts/enthralled_watermill_ang~us-property-risk-dossier/run-sync-get-dataset-items?token={{APIFY_TOKEN}}
   ```
 - **Headers:**
   - `Content-Type`: `application/json`
@@ -30,7 +30,7 @@ Use `us-property-risk-dossier` to enrich property spreadsheets, Zillow/Redfin sc
   }
   ```
 
-> **Tip:** Set `"detailLevel": "verdict"` if you only need compact triage signals (~340 bytes) to feed into a downstream Claygent or OpenAI column.
+> **Tip:** Set `"detailLevel": "verdict"` if you only need compact triage signals (~400 bytes, strictly `<= 500 B`) to feed into a downstream Claygent or OpenAI column.
 
 ### Step 2: Map Output Columns in Clay
 Since `run-sync-get-dataset-items` returns a JSON array with 1 item per input row, map fields from index `[0]`:
@@ -51,7 +51,8 @@ Since `run-sync-get-dataset-items` returns a JSON array with 1 item per input ro
 | **Superfund Sites (1 mi)** | `[0].environmentalSummary.superfundSiteCount` | *(use summary)* |
 | **Tract Median Home Value** | `[0].medianHomeValue` | `[0].medHome` |
 | **Tract Median HH Income** | `[0].demographicsSummary.medianHouseholdIncomeUsd` | *(use summary)* |
-| **Price / Tract Median** | `[0].underwriting.priceToTractMedianRatio` | *(use summary)* |
+| **Price / Tract Median** | `[0].underwriting.priceToTractMedianRatio` | `[0].priceRatio` |
+| **1-Line Risk Signal** | *(use verdict)* | `[0].signal` |
 | **Risk Flags** | `[0].flags` | `[0].flags` |
 | **FEMA Citation URL** | `[0].citations.flood` | *(use summary)* |
 
@@ -66,7 +67,7 @@ Since `run-sync-get-dataset-items` returns a JSON array with 1 item per input ro
 
 ### Step-by-Step Module Setup
 1. **Apify → Run an Actor (Synchronous):**
-   - **Actor:** `<YOUR_APIFY_USERNAME>/us-property-risk-dossier`
+   - **Actor:** `enthralled_watermill_ang/us-property-risk-dossier`
    - **Run Synchronously:** `Yes`
    - **Input JSON:**
      ```json
