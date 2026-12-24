@@ -1,0 +1,261 @@
+{
+  "name": "US Property Risk Screener (Google Sheets -> Apify -> Slack & Sheet Update)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "screen-us-properties",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-1001-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "us-property-risk-screener"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Properties",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1002-4000-8000-000000000002",
+      "name": "Read Properties Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [460, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $input.all().map((item, idx) => ({\n  address: item.json.address || item.json.Address || '',\n  price: item.json.price || item.json.ListPrice || undefined,\n  listingId: String(item.json.listingId || item.json.PropertyID || idx + 1),\n  url: item.json.url || item.json.ListingURL || undefined,\n})).filter((r) => r.address.trim().length > 0);\n\nreturn [{\n  json: {\n    records,\n    detailLevel: 'summary',\n    modules: ['flood', 'hazards', 'environmental', 'demographics'],\n    epaRadiusMiles: 1,\n    maxItems: 50,\n    includeSourceRecord: true,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-1003-4000-8000-000000000003",
+      "name": "Build Apify Input Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/REPLACE_WITH_APIFY_USERNAME~us-property-risk-dossier/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a1b2c3d4-1004-4000-8000-000000000004",
+      "name": "Run Apify US Property Risk Dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_BEARER_CREDENTIAL_ID",
+          "name": "Apify Bearer Token (Authorization: Bearer <token>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-sfha",
+              "leftValue": "={{ Boolean($json.status === 'verified' && $json.sfha === true) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-risk-score",
+              "leftValue": "={{ Number($json.status === 'verified' ? ($json.riskScore ?? 0) : 0) }}",
+              "rightValue": 55,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1005-4000-8000-000000000005",
+      "name": "Is Elevated Risk or SFHA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1220, 300]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=:warning: *Elevated Property Risk Flagged*\n*Address:* {{ $json.matchedAddress || $json.inputAddress }}\n*Risk Tier:* {{ $json.riskTier }} (Score: {{ $json.riskScore }}/100)\n*FEMA Flood:* Zone {{ $json.floodZone }} (SFHA: {{ $json.sfha }})\n*NRI Rating:* {{ $json.nriRating }}\n*EPA Facilities (1 mi):* {{ $json.epaFacilities }} (Active Violations: {{ $json.environmentalSummary?.facilitiesWithActiveViolations ?? 0 }})\n*Flags:* {{ ($json.flags || []).join(', ') }}\n_Informational pre-screening only — not a formal Phase I ESA or FEMA flood determination._",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-1006-4000-8000-000000000006",
+      "name": "Send Slack Risk Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1500, 180],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "RiskScoredProperties",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "inputAddress": "={{ $json.inputAddress }}",
+            "status": "={{ $json.status }}",
+            "billed": "={{ $json.billed }}",
+            "riskTier": "={{ $json.riskTier }}",
+            "riskScore": "={{ $json.riskScore }}",
+            "floodZone": "={{ $json.floodZone }}",
+            "sfha": "={{ $json.sfha }}",
+            "nriRating": "={{ $json.nriRating }}",
+            "epaFacilities": "={{ $json.epaFacilities }}",
+            "medianHomeValue": "={{ $json.medianHomeValue }}",
+            "priceToTractMedianRatio": "={{ $json.underwriting?.priceToTractMedianRatio ?? '' }}",
+            "flags": "={{ ($json.flags || []).join(', ') }}",
+            "femaCitationUrl": "={{ $json.citations?.flood ?? '' }}"
+          },
+          "matchingColumns": ["inputAddress"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1007-4000-8000-000000000007",
+      "name": "Upsert Risk-Scored Sheet Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1500, 420],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Properties Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Properties Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build Apify Input Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Apify Input Payload": {
+      "main": [
+        [
+          {
+            "node": "Run Apify US Property Risk Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify US Property Risk Dossier": {
+      "main": [
+        [
+          {
+            "node": "Is Elevated Risk or SFHA?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Risk-Scored Sheet Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Elevated Risk or SFHA?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Risk Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "us-property-risk-dossier-template"
+  }
+}

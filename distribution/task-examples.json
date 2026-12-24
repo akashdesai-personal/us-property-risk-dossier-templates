@@ -1,0 +1,114 @@
+{
+  "actor": "us-property-risk-dossier",
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "miami-coastal-flood-batch",
+      "name": "Miami & Coastal SFHA Flood Zone Batch",
+      "targetAudience": "Insurance underwriters, coastal investors, mortgage lenders",
+      "description": "Screen coastal Florida properties for FEMA SFHA mandatory flood insurance zones, Base Flood Elevation (BFE), FIRM panel IDs, and NRI hurricane/coastal flood ratings.",
+      "input": {
+        "addresses": [
+          "1600 Ocean Dr, Miami Beach, FL 33139",
+          "1700 Convention Center Dr, Miami Beach, FL 33139",
+          "1100 S Ocean Blvd, Palm Beach, FL 33480",
+          "4000 Crandon Blvd, Key Biscayne, FL 33149"
+        ],
+        "detailLevel": "summary",
+        "modules": ["flood", "hazards"],
+        "maxConcurrency": 3
+      }
+    },
+    {
+      "id": "zillow-dataset-chaining-underwriting",
+      "name": "Zillow / Redfin Listing Chaining + Underwriting Ratios",
+      "targetAudience": "Real estate acquisition teams, PropTech builders, wholesalers",
+      "description": "Enrich inline Zillow-format listing records with full flood, hazard, EPA, and Census ACS data while automatically computing price-to-tract-median and monthly rent-to-price ratios.",
+      "input": {
+        "records": [
+          {
+            "zpid": "43898211",
+            "address": "1600 Ocean Dr, Miami Beach, FL 33139",
+            "unformattedPrice": 1450000,
+            "detailUrl": "https://www.zillow.com/homedetails/1600-Ocean-Dr-Miami-Beach-FL-33139/43898211_zpid/"
+          },
+          {
+            "zpid": "13328741",
+            "addressStreet": "1437 Bannock St",
+            "addressCity": "Denver",
+            "addressState": "CO",
+            "addressZipcode": "80202",
+            "unformattedPrice": 795000,
+            "detailUrl": "https://www.zillow.com/homedetails/1437-Bannock-St-Denver-CO-80202/13328741_zpid/"
+          }
+        ],
+        "detailLevel": "summary",
+        "modules": ["flood", "hazards", "environmental", "demographics"],
+        "includeSourceRecord": true
+      }
+    },
+    {
+      "id": "cre-environmental-phase1-prescreen",
+      "name": "CRE Environmental & Superfund Pre-Screen (2-Mile Radius)",
+      "targetAudience": "Commercial real estate brokers, Phase I ESA consultants, industrial buyers",
+      "description": "Run a full-detail EPA ECHO environmental and FEMA flood pre-screen within a 2-mile radius, returning up to 50 nearest regulated facilities sorted by distance with RCRA, Superfund/SEMS, and active violation flags.",
+      "input": {
+        "addresses": [
+          "901 Bagby St, Houston, TX 77002",
+          "1300 Perdido St, New Orleans, LA 70112",
+          "200 N Spring St, Los Angeles, CA 90012"
+        ],
+        "detailLevel": "full",
+        "modules": ["environmental", "flood"],
+        "epaRadiusMiles": 2,
+        "maxConcurrency": 2
+      }
+    },
+    {
+      "id": "mcp-agent-verdict-mode",
+      "name": "1-Shot MCP Agent Verdict Mode (~400 Bytes/Property)",
+      "targetAudience": "AI agent builders (Claude Desktop, Cursor, LangGraph, n8n AI Agent)",
+      "description": "Pass a single `address` string with `detailLevel: \"verdict\"` for an ultra-compact <=500-byte risk verdict with a 1-line `signal`, flood zone, SFHA flag, NRI rating, EPA violation count, and tract median home value.",
+      "input": {
+        "address": "1600 Ocean Dr, Miami Beach, FL 33139",
+        "detailLevel": "verdict",
+        "modules": ["flood", "hazards", "environmental", "demographics"]
+      }
+    },
+    {
+      "id": "field-projected-triage",
+      "name": "Minimal Field-Projected Flood & Risk Triage",
+      "targetAudience": "High-volume lead scorers, Clay tables, webhook pipelines",
+      "description": "Use allowlisted field projection to return only six essential triage keys per address for minimum token and bandwidth overhead.",
+      "input": {
+        "addresses": [
+          "121 N LaSalle St, Chicago, IL 60602",
+          "600 4th Ave, Seattle, WA 98104",
+          "200 W Washington St, Phoenix, AZ 85003"
+        ],
+        "detailLevel": "verdict",
+        "modules": ["flood", "hazards"],
+        "fields": ["addr", "tier", "score", "flood", "sfha", "flags"]
+      }
+    },
+    {
+      "id": "nationwide-portfolio-audit",
+      "name": "Nationwide Multi-Hazard & Demographics Portfolio Audit",
+      "targetAudience": "SFR funds, REIT analysts, institutional diligence teams",
+      "description": "Audit a geographically diverse portfolio across all 4 federal intelligence modules (FEMA NFHL, FEMA NRI, EPA ECHO, Census ACS 5-Year) with clickable primary-source citations.",
+      "input": {
+        "addresses": [
+          "1600 Ocean Dr, Miami Beach, FL 33139",
+          "1437 Bannock St, Denver, CO 80202",
+          "901 Bagby St, Houston, TX 77002",
+          "1 Dr Carlton B Goodlett Pl, San Francisco, CA 94102",
+          "1 City Hall Sq, Boston, MA 02201"
+        ],
+        "detailLevel": "summary",
+        "modules": ["flood", "hazards", "environmental", "demographics"],
+        "epaRadiusMiles": 1,
+        "maxItems": 50
+      }
+    }
+  ]
+}

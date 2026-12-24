@@ -1,0 +1,131 @@
+{
+  "description": "20 geographically diverse public US civic and landmark addresses (zero residential PII) covering coastal flood, hurricane, riverine flood, wildfire, earthquake, tornado/hail, and urban industrial EPA screening, plus 1 invalid control address to verify $0 billing.",
+  "addresses": [
+    {
+      "id": "miami-beach-coastal",
+      "region": "Southeast Coastal",
+      "expectedProfile": "Coastal SFHA flood zone (AE) + High Hurricane & Coastal Flood NRI",
+      "address": "1600 Ocean Dr, Miami Beach, FL 33139"
+    },
+    {
+      "id": "denver-civic",
+      "region": "Mountain West",
+      "expectedProfile": "Minimal flood (Zone X) + High Hail NRI + Urban EPA density",
+      "address": "1437 Bannock St, Denver, CO 80202"
+    },
+    {
+      "id": "houston-city-hall",
+      "region": "Gulf Coast",
+      "expectedProfile": "High Hurricane & Inland Flood NRI + Dense Urban EPA",
+      "address": "901 Bagby St, Houston, TX 77002"
+    },
+    {
+      "id": "new-orleans-city-hall",
+      "region": "Gulf Coast",
+      "expectedProfile": "High Hurricane & Coastal/Inland Flood NRI",
+      "address": "1300 Perdido St, New Orleans, LA 70112"
+    },
+    {
+      "id": "charleston-city-hall",
+      "region": "Southeast Coastal",
+      "expectedProfile": "Coastal Hurricane & Flood exposure",
+      "address": "80 Broad St, Charleston, SC 29401"
+    },
+    {
+      "id": "sf-city-hall",
+      "region": "West Coast",
+      "expectedProfile": "High Earthquake NRI + High Tract Home Values",
+      "address": "1 Dr Carlton B Goodlett Pl, San Francisco, CA 94102"
+    },
+    {
+      "id": "la-city-hall",
+      "region": "West Coast",
+      "expectedProfile": "High Earthquake NRI + High Urban EPA density",
+      "address": "200 N Spring St, Los Angeles, CA 90012"
+    },
+    {
+      "id": "seattle-city-hall",
+      "region": "Pacific Northwest",
+      "expectedProfile": "Elevated Earthquake NRI + Minimal Flood",
+      "address": "600 4th Ave, Seattle, WA 98104"
+    },
+    {
+      "id": "chicago-city-hall",
+      "region": "Midwest",
+      "expectedProfile": "Minimal Flood + High Urban EPA & Tornado/Hail exposure",
+      "address": "121 N LaSalle St, Chicago, IL 60602"
+    },
+    {
+      "id": "boston-city-hall",
+      "region": "Northeast",
+      "expectedProfile": "Coastal Northeast Metro + High Tract Home Values",
+      "address": "1 City Hall Sq, Boston, MA 02201"
+    },
+    {
+      "id": "philadelphia-city-hall",
+      "region": "Mid-Atlantic",
+      "expectedProfile": "Dense Urban EPA + Inland Flood/Wind exposure",
+      "address": "1400 John F Kennedy Blvd, Philadelphia, PA 19107"
+    },
+    {
+      "id": "atlanta-city-hall",
+      "region": "Southeast Inland",
+      "expectedProfile": "Inland Metro + Tornado/Storm NRI",
+      "address": "55 Trinity Ave SW, Atlanta, GA 30303"
+    },
+    {
+      "id": "phoenix-city-hall",
+      "region": "Southwest Desert",
+      "expectedProfile": "Arid Metro + Minimal Flood",
+      "address": "200 W Washington St, Phoenix, AZ 85003"
+    },
+    {
+      "id": "dallas-city-hall",
+      "region": "South Central",
+      "expectedProfile": "High Hail & Tornado NRI + Urban EPA",
+      "address": "1500 Marilla St, Dallas, TX 75201"
+    },
+    {
+      "id": "austin-city-hall",
+      "region": "South Central",
+      "expectedProfile": "Riverine/Inland Flood & Hail NRI",
+      "address": "301 W 2nd St, Austin, TX 78701"
+    },
+    {
+      "id": "minneapolis-city-hall",
+      "region": "Upper Midwest",
+      "expectedProfile": "Hail/Tornado NRI + Minimal Flood",
+      "address": "350 S 5th St, Minneapolis, MN 55415"
+    },
+    {
+      "id": "kansas-city-hall",
+      "region": "Great Plains",
+      "expectedProfile": "High Tornado & Hail NRI",
+      "address": "414 E 12th St, Kansas City, MO 64106"
+    },
+    {
+      "id": "oklahoma-city-hall",
+      "region": "Great Plains",
+      "expectedProfile": "Very High Tornado & Hail NRI",
+      "address": "200 N Walker Ave, Oklahoma City, OK 73102"
+    },
+    {
+      "id": "salt-lake-city-hall",
+      "region": "Mountain West",
+      "expectedProfile": "Elevated Earthquake NRI + Minimal Flood",
+      "address": "451 S State St, Salt Lake City, UT 84111"
+    },
+    {
+      "id": "nashville-metro-courthouse",
+      "region": "Mid-South",
+      "expectedProfile": "Inland Flood & Tornado NRI",
+      "address": "1 Public Sq, Nashville, TN 37201"
+    }
+  ],
+  "invalidControlAddress": {
+    "id": "invalid-control-zero-charge",
+    "address": "999999 Nonexistent Phantom Blvd, Nowhereville, ZZ 00000",
+    "expectedStatus": "invalid_address",
+    "expectedBilled": false
+  }
+}
