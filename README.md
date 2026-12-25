@@ -236,6 +236,7 @@ See [distribution/mcp-configs.md](./distribution/mcp-configs.md) for copy-paste 
 
 | Field | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `mode` | `string` | `"unlock"` | `"unlock"` runs live 5-source ground truth (`$0.008`/verified dossier); `"preview"` (`$0`) returns coverage metadata and a static schema sample for `1600 Ocean Dr, Miami Beach, FL 33139`. |
 | `address` | `string` | — | Single US street address for 1-shot MCP/agent calls (merged ahead of `addresses`). |
 | `addresses` | `string[]` | — | US street addresses to enrich (up to 1,000). |
 | `records` | `object[]` | — | Inline Zillow/Redfin/Realtor/CSV JSON objects. |
