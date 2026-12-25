@@ -1,10 +1,10 @@
 {
-  "name": "US Property Risk Screener (Zillow / Sheets -> FEMA Flood, EPA & Census -> Slack)",
+  "name": "US Property Risk Underwriting Pipeline (Deduplicated Batch -> FEMA/EPA/Census -> 3-Tier Triage & Digest)",
   "nodes": [
     {
       "parameters": {
-        "content": "## US Property Risk Screener (FEMA Flood, NRI, EPA & Census)\n\n### How it works\nThis workflow screens US real estate leads from Google Sheets (or Zillow/Redfin exports) in one batch using the **US Property Risk Dossier** Apify Actor (`enthralled_watermill_ang/us-property-risk-dossier`). For every address, it queries 5 official US government datasets — US Census Geocoder, FEMA NFHL Flood Zones, FEMA National Risk Index (18 perils), US EPA ECHO environmental/Superfund records, and US Census ACS 5-Year tract demographics — then writes risk-scored rows back to Google Sheets and sends Slack alerts for elevated-risk or SFHA flood-zone properties. Invalid addresses or upstream API outages automatically bill **$0**.\n\n### Setup\n1. **Google Sheets:** Connect your Google Sheets OAuth2 credential in **Read Properties Sheet** and **Upsert Risk-Scored Sheet Row**, and set your Sheet ID (tab `Properties` with columns `address`, optional `price`, `listingId`, `url`, plus output tab `RiskScoredProperties`).\n2. **Apify API Token:** Create an **HTTP Header Auth** credential (`Name: Authorization`, `Value: Bearer <YOUR_APIFY_TOKEN>`) and select it in **Run Apify US Property Risk Dossier**.\n3. **Slack:** Connect your Slack Bot credential in **Send Slack Risk Alert** and pick your target channel.\n\n### Customization\n- Switch `detailLevel` in **Build Apify Input Payload** to `\"verdict\"` (~400 bytes/row) for lightweight AI agent triage, or `\"full\"` for up to 50 nearby EPA facilities.\n- Adjust the risk score threshold (`>= 55`) or SFHA condition in **Is Elevated Risk or SFHA?** to match your underwriting criteria.",
-        "height": 560,
+        "content": "## US Property Risk Underwriting Pipeline\n\n### How it works\nScreens new US real estate leads from Google Sheets (or on-demand Webhook calls from Zillow/Redfin/CRM exports) against **5 official US federal datasets** via the `us-property-risk-dossier` Apify Actor:\n1. **Deduplicates** against already-screened rows in `RiskScoredProperties` so you never pay twice for the same address.\n2. **Short-circuits** empty batches (`$0` spend).\n3. **Enriches** each new address with US Census Geocoder, FEMA NFHL Flood Zones, FEMA National Risk Index (18 perils), US EPA ECHO Superfund/RCRA/violation records, and US Census ACS 5-Year tract demographics.\n4. **Routes 3 ways:** logs `$0`-billed invalid addresses to `NeedsReview`, fires immediate Slack alerts for deal-killers (SFHA flood zones, active EPA violations, or score >= 70), upserts all verified rows to `RiskScoredProperties`, and posts a single **Portfolio Executive Digest**.\n\n### Setup\n1. **Google Sheets:** Connect OAuth2 in all 4 Sheets nodes and set your Sheet ID with tabs `Properties`, `RiskScoredProperties`, and `NeedsReview`.\n2. **Apify Token:** Create an **HTTP Header Auth** credential (`Name: Authorization`, `Value: Bearer <YOUR_APIFY_TOKEN>`) in **Run Apify US Property Risk Dossier**.\n3. **Slack:** Connect your Slack Bot credential in the 3 Slack nodes and pick your target channel.\n\n_Informational pre-screening only — not a formal Phase I ESA, FEMA SFHDF/LOMA, appraisal, or legal advice._",
+        "height": 680,
         "width": 440,
         "color": 3
       },
@@ -12,59 +12,90 @@
       "name": "Sticky Note — Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-280, 40]
+      "position": [-360, 0]
     },
     {
       "parameters": {
-        "content": "### 1. Trigger & Load Property List\nStarts via Webhook POST (or switch to Schedule Trigger), reads your `Properties` tab in Google Sheets, and normalizes addresses/prices into a single batch payload.",
-        "height": 340,
-        "width": 700,
-        "color": 5
+        "content": "## 1. Trigger & Deduplicate Leads\nAccepts daily scheduled runs or on-demand Webhook POSTs, compares `Properties` against `RiskScoredProperties`, and skips already-screened addresses to prevent duplicate billing.",
+        "height": 540,
+        "width": 980,
+        "color": 7
       },
       "id": "a1b2c3d4-9002-4000-8000-000000000002",
-      "name": "Sticky Note — Input Stage",
+      "name": "Sticky Note — Deduplicated Ingestion",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [200, 140]
+      "position": [120, 40]
     },
     {
       "parameters": {
-        "content": "### 2. 5-Source Federal Enrichment\nCalls `enthralled_watermill_ang/us-property-risk-dossier` on Apify (`$0.008`/verified property, `$0` on errors). Joins FEMA NFHL, FEMA NRI, EPA ECHO & Census ACS.",
+        "content": "## Required Setup: Apify Auth & Spend Guard\nAttach an **HTTP Header Auth** credential (`Authorization: Bearer <APIFY_TOKEN>`). Invalid addresses or upstream outages automatically bill **$0**; error output alerts Slack without crashing.",
         "height": 340,
-        "width": 280,
-        "color": 4
+        "width": 360,
+        "color": 1
       },
       "id": "a1b2c3d4-9003-4000-8000-000000000003",
-      "name": "Sticky Note — Enrichment Stage",
+      "name": "Sticky Note — Apify Auth Warning",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [930, 140]
+      "position": [1140, 140]
     },
     {
       "parameters": {
-        "content": "### 3. Risk Triage, Slack Alerts & Sheet Upsert\nLogs every row (including failed/unbilled rows safely) to `RiskScoredProperties`, and fires Slack alerts only for verified SFHA flood zones or risk score >= 55.",
-        "height": 560,
-        "width": 520,
-        "color": 6
+        "content": "## 3. Three-Way Risk Triage & Persistence\nSplits unverified (`$0`) rows into `NeedsReview`, fires instant Slack alerts for SFHA / active EPA / score >= 70 deal-killers, and upserts all verified rows to `RiskScoredProperties`.",
+        "height": 680,
+        "width": 660,
+        "color": 7
       },
       "id": "a1b2c3d4-9004-4000-8000-000000000004",
-      "name": "Sticky Note — Triage & Output Stage",
+      "name": "Sticky Note — 3-Way Triage",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1240, 40]
+      "position": [1540, 0]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Portfolio Rollup & Executive Digest\nAggregates batch KPIs (% SFHA, active EPA violations, avg score, unbilled count) into one Slack digest and returns structured JSON to Webhook callers.",
+        "height": 420,
+        "width": 620,
+        "color": 7
+      },
+      "id": "a1b2c3d4-9005-4000-8000-000000000005",
+      "name": "Sticky Note — Executive Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2240, 260]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-1000-4000-8000-000000000000",
+      "name": "Schedule Trigger (Daily 8 AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [160, 180]
     },
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "screen-us-properties",
-        "responseMode": "lastNode",
+        "responseMode": "responseNode",
         "options": {}
       },
       "id": "a1b2c3d4-1001-4000-8000-000000000001",
-      "name": "Webhook Trigger",
+      "name": "Webhook Trigger (On-Demand)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [160, 380],
       "webhookId": "us-property-risk-screener"
     },
     {
@@ -83,39 +114,41 @@
         "options": {}
       },
       "id": "a1b2c3d4-1002-4000-8000-000000000002",
-      "name": "Read Properties Sheet",
+      "name": "Read Pending Properties",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [480, 300]
+      "position": [400, 280]
     },
     {
       "parameters": {
-        "jsCode": "const records = $input.all().map((item, idx) => ({\n  address: item.json.address || item.json.Address || '',\n  price: item.json.price || item.json.ListPrice || undefined,\n  listingId: String(item.json.listingId || item.json.PropertyID || idx + 1),\n  url: item.json.url || item.json.ListingURL || undefined,\n})).filter((r) => r.address.trim().length > 0);\n\nreturn [{\n  json: {\n    records,\n    detailLevel: 'summary',\n    modules: ['flood', 'hazards', 'environmental', 'demographics'],\n    epaRadiusMiles: 1,\n    maxItems: 50,\n    includeSourceRecord: true,\n  },\n}];"
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "RiskScoredProperties",
+          "mode": "name"
+        },
+        "options": {}
       },
       "id": "a1b2c3d4-1003-4000-8000-000000000003",
-      "name": "Build Apify Input Payload",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [720, 300]
+      "name": "Read Already-Screened Properties",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [600, 280]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/enthralled_watermill_ang~us-property-risk-dossier/run-sync-get-dataset-items",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {
-          "timeout": 120000
-        }
+        "jsCode": "const normalize = (addr) => String(addr || '').trim().toLowerCase().replace(/\\s+/g, ' ');\n\nconst pending = $('Read Pending Properties').all();\nconst screened = $('Read Already-Screened Properties').all();\nconst seen = new Set(\n  screened\n    .map((item) => normalize(item.json.inputAddress || item.json.address))\n    .filter(Boolean),\n);\n\nconst records = [];\nfor (let idx = 0; idx < pending.length; idx++) {\n  const row = pending[idx].json || {};\n  const rawAddress = String(row.address || row.Address || '').trim();\n  const key = normalize(rawAddress);\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  records.push({\n    address: rawAddress,\n    price: row.price ?? row.ListPrice ?? undefined,\n    listingId: String(row.listingId || row.PropertyID || idx + 1),\n    url: row.url || row.ListingURL || undefined,\n  });\n}\n\nreturn [{\n  json: {\n    newCount: records.length,\n    payload: {\n      mode: 'unlock',\n      records,\n      detailLevel: 'summary',\n      modules: ['flood', 'hazards', 'environmental', 'demographics'],\n      epaRadiusMiles: 1,\n      maxItems: 50,\n      includeSourceRecord: true,\n    },\n  },\n}];"
       },
       "id": "a1b2c3d4-1004-4000-8000-000000000004",
-      "name": "Run Apify US Property Risk Dossier",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1000, 300]
+      "name": "Deduplicate & Build Batch Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 280]
     },
     {
       "parameters": {
@@ -127,33 +160,56 @@
           },
           "conditions": [
             {
-              "id": "cond-sfha",
-              "leftValue": "={{ Boolean($json.status === 'verified' && $json.sfha === true) }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "equals"
-              }
-            },
-            {
-              "id": "cond-risk-score",
-              "leftValue": "={{ Number($json.status === 'verified' ? ($json.riskScore ?? 0) : 0) }}",
-              "rightValue": 55,
+              "id": "cond-has-new",
+              "leftValue": "={{ Number($json.newCount || 0) }}",
+              "rightValue": 0,
               "operator": {
                 "type": "number",
-                "operation": "gte"
+                "operation": "gt"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
       "id": "a1b2c3d4-1005-4000-8000-000000000005",
-      "name": "Is Elevated Risk or SFHA?",
+      "name": "Has New Addresses?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1280, 260]
+      "position": [980, 280]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'no_new_addresses', screenedCount: 0, billedUsd: 0 }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-1006-4000-8000-000000000006",
+      "name": "Respond Empty Batch ($0)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 460]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/enthralled_watermill_ang~us-property-risk-dossier/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a1b2c3d4-1007-4000-8000-000000000007",
+      "name": "Run Apify US Property Risk Dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1260, 280],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -163,14 +219,145 @@
           "value": "",
           "mode": "id"
         },
-        "text": "=:warning: *Elevated Property Risk Flagged*\n*Address:* {{ $json.matchedAddress || $json.inputAddress }}\n*Risk Tier:* {{ $json.riskTier }} (Score: {{ $json.riskScore }}/100)\n*FEMA Flood:* Zone {{ $json.floodZone }} (SFHA: {{ $json.sfha }})\n*NRI Rating:* {{ $json.nriRating }}\n*EPA Facilities (1 mi):* {{ $json.epaFacilities }} (Active Violations: {{ $json.environmentalSummary?.facilitiesWithActiveViolations ?? 0 }})\n*Flags:* {{ ($json.flags || []).join(', ') }}\n_Informational pre-screening only — not a formal Phase I ESA or FEMA flood determination._",
+        "text": "=:rotating_light: *Property Risk Pipeline Error*\nApify enrichment request failed (no unverified addresses were billed).\n*Error:* {{ $json.error?.message || $json.message || 'Unknown upstream error' }}",
         "otherOptions": {}
       },
-      "id": "a1b2c3d4-1006-4000-8000-000000000006",
-      "name": "Send Slack Risk Alert",
+      "id": "a1b2c3d4-1008-4000-8000-000000000008",
+      "name": "Alert Ops on API Error",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [1540, 200]
+      "position": [1260, 520]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "route-unverified",
+                    "leftValue": "={{ String($json.status || '') }}",
+                    "rightValue": "verified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unverified ($0)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "route-sfha",
+                    "leftValue": "={{ Boolean($json.sfha === true) }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "route-critical-score",
+                    "leftValue": "={{ Number($json.riskScore ?? 0) }}",
+                    "rightValue": 70,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  },
+                  {
+                    "id": "route-epa-violation",
+                    "leftValue": "={{ Number($json.environmentalSummary?.facilitiesWithActiveViolations ?? 0) }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical Deal-Killer"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Standard Verified"
+        }
+      },
+      "id": "a1b2c3d4-1009-4000-8000-000000000009",
+      "name": "Route by Verification & Risk Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1600, 280]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NeedsReview",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "inputAddress": "={{ $json.inputAddress || '' }}",
+            "status": "={{ $json.status || 'unknown' }}",
+            "billed": "={{ Boolean($json.billed) }}",
+            "reason": "={{ $json.message || $json.error || 'Address could not be verified ($0 charged)' }}",
+            "checkedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1010-4000-8000-000000000010",
+      "name": "Log Invalid Address ($0 Billed)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1900, 120]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "=:warning: *Critical Property Risk Deal-Killer*\n*Address:* {{ $json.matchedAddress || $json.inputAddress }}\n*Risk Tier:* {{ $json.riskTier }} (Score: {{ $json.riskScore }}/100)\n*FEMA Flood:* Zone {{ $json.floodZone }} (SFHA: {{ $json.sfha }})\n*NRI Rating:* {{ $json.nriRating }}\n*EPA Facilities (1 mi):* {{ $json.epaFacilities }} (Active Violations: {{ $json.environmentalSummary?.facilitiesWithActiveViolations ?? 0 }})\n*Price / Tract Median:* {{ $json.underwriting?.priceToTractMedianRatio ?? 'N/A' }}x\n*Flags:* {{ ($json.flags || []).join(', ') }}\n*FEMA Citation:* {{ $json.citations?.flood || 'N/A' }}\n_Informational pre-screening only — not a formal Phase I ESA, FEMA SFHDF/LOMA, appraisal, or legal advice._",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-1011-4000-8000-000000000011",
+      "name": "Send Critical Deal-Killer Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1900, 300]
     },
     {
       "parameters": {
@@ -197,6 +384,7 @@
             "sfha": "={{ $json.sfha }}",
             "nriRating": "={{ $json.nriRating }}",
             "epaFacilities": "={{ $json.epaFacilities }}",
+            "activeEpaViolations": "={{ $json.environmentalSummary?.facilitiesWithActiveViolations ?? 0 }}",
             "medianHomeValue": "={{ $json.medianHomeValue }}",
             "priceToTractMedianRatio": "={{ $json.underwriting?.priceToTractMedianRatio ?? '' }}",
             "flags": "={{ ($json.flags || []).join(', ') }}",
@@ -207,41 +395,120 @@
         },
         "options": {}
       },
-      "id": "a1b2c3d4-1007-4000-8000-000000000007",
+      "id": "a1b2c3d4-1012-4000-8000-000000000012",
       "name": "Upsert Risk-Scored Sheet Row",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1540, 420]
+      "position": [1900, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Run Apify US Property Risk Dossier').all().map((item) => item.json || {});\nconst verified = rows.filter((r) => r.status === 'verified');\nconst unverified = rows.filter((r) => r.status !== 'verified');\nconst sfhaCount = verified.filter((r) => r.sfha === true).length;\nconst activeEpaCount = verified.filter((r) => Number(r.environmentalSummary?.facilitiesWithActiveViolations ?? 0) > 0).length;\nconst criticalCount = verified.filter((r) => r.sfha === true || Number(r.riskScore ?? 0) >= 70 || Number(r.environmentalSummary?.facilitiesWithActiveViolations ?? 0) > 0).length;\nconst avgRiskScore = verified.length > 0\n  ? Math.round((verified.reduce((sum, r) => sum + Number(r.riskScore ?? 0), 0) / verified.length) * 10) / 10\n  : 0;\n\nconst flagCounts = {};\nfor (const r of verified) {\n  for (const f of (r.flags || [])) {\n    flagCounts[f] = (flagCounts[f] || 0) + 1;\n  }\n}\nconst topFlags = Object.entries(flagCounts)\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 5)\n  .map(([flag, count]) => `${flag} (${count})`);\n\nreturn [{\n  json: {\n    totalProcessed: rows.length,\n    verifiedCount: verified.length,\n    unbilledErrorCount: unverified.length,\n    criticalCount,\n    sfhaCount,\n    sfhaPct: verified.length > 0 ? Math.round((sfhaCount / verified.length) * 100) : 0,\n    activeEpaViolationCount: activeEpaCount,\n    avgRiskScore,\n    estimatedCostUsd: Math.round(verified.length * 0.008 * 1000) / 1000,\n    topFlags,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-1013-4000-8000-000000000013",
+      "name": "Compute Portfolio Risk Rollup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2300, 440]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "text": "=:bar_chart: *US Property Risk Batch Digest*\n• *Screened:* {{ $json.verifiedCount }} verified / {{ $json.totalProcessed }} total ({{ $json.unbilledErrorCount }} unverified at $0)\n• *Critical Deal-Killers:* {{ $json.criticalCount }} | *SFHA Flood Zones:* {{ $json.sfhaCount }} ({{ $json.sfhaPct }}%)\n• *Active EPA Violations:* {{ $json.activeEpaViolationCount }} | *Avg Risk Score:* {{ $json.avgRiskScore }}/100\n• *Top Flags:* {{ ($json.topFlags || []).join(', ') || 'None' }}\n• *Est. Apify Cost:* ${{ $json.estimatedCostUsd }}",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-1014-4000-8000-000000000014",
+      "name": "Send Portfolio Executive Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2560, 360]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-1015-4000-8000-000000000015",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2560, 540]
     }
   ],
   "connections": {
-    "Webhook Trigger": {
+    "Schedule Trigger (Daily 8 AM)": {
       "main": [
         [
           {
-            "node": "Read Properties Sheet",
+            "node": "Read Pending Properties",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Properties Sheet": {
+    "Webhook Trigger (On-Demand)": {
       "main": [
         [
           {
-            "node": "Build Apify Input Payload",
+            "node": "Read Pending Properties",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Apify Input Payload": {
+    "Read Pending Properties": {
+      "main": [
+        [
+          {
+            "node": "Read Already-Screened Properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Already-Screened Properties": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Build Batch Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Build Batch Payload": {
+      "main": [
+        [
+          {
+            "node": "Has New Addresses?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Addresses?": {
       "main": [
         [
           {
             "node": "Run Apify US Property Risk Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Empty Batch ($0)",
             "type": "main",
             "index": 0
           }
@@ -252,7 +519,32 @@
       "main": [
         [
           {
-            "node": "Is Elevated Risk or SFHA?",
+            "node": "Route by Verification & Risk Tier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Ops on API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Verification & Risk Tier": {
+      "main": [
+        [
+          {
+            "node": "Log Invalid Address ($0 Billed)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Critical Deal-Killer Slack Alert",
             "type": "main",
             "index": 0
           },
@@ -261,19 +553,41 @@
             "type": "main",
             "index": 0
           }
-        ]
-      ]
-    },
-    "Is Elevated Risk or SFHA?": {
-      "main": [
+        ],
         [
           {
-            "node": "Send Slack Risk Alert",
+            "node": "Upsert Risk-Scored Sheet Row",
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
+      ]
+    },
+    "Upsert Risk-Scored Sheet Row": {
+      "main": [
+        [
+          {
+            "node": "Compute Portfolio Risk Rollup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Portfolio Risk Rollup": {
+      "main": [
+        [
+          {
+            "node": "Send Portfolio Executive Digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
