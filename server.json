@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.akashdesai-personal/us-property-risk-dossier",
+  "title": "US Property Risk Dossier",
+  "description": "US property risk: FEMA NFHL flood, NRI 18 hazards, EPA ECHO & Census ACS in one 386B MCP call.",
+  "version": "1.0.9",
+  "websiteUrl": "https://apify.com/enthralled_watermill_ang/us-property-risk-dossier",
+  "repository": {
+    "url": "https://github.com/akashdesai-personal/us-property-risk-dossier-templates",
+    "source": "github",
+    "id": "1509475954"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?actors=enthralled_watermill_ang~us-property-risk-dossier",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Apify API token as 'Bearer <APIFY_TOKEN>' (or authenticate via Apify OAuth).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "readOnly": true,
+      "pricing": "$0.008 per verified property ($0 on invalid addresses or preview mode)",
+      "dataSources": [
+        { "name": "US Census Geocoder", "url": "https://geocoding.geo.census.gov" },
+        { "name": "FEMA NFHL", "url": "https://hazards.fema.gov" },
+        { "name": "FEMA National Risk Index (Dec 2025)", "url": "https://hazards.fema.gov/nri/" },
+        { "name": "EPA ECHO", "url": "https://echo.epa.gov" },
+        { "name": "US Census ACS 5-Year", "url": "https://www.census.gov/programs-surveys/acs" }
+      ]
+    }
+  }
+}
