@@ -232,6 +232,21 @@ See [distribution/mcp-configs.md](./distribution/mcp-configs.md) for copy-paste 
 
 ---
 
+## One-Click Live Demo Tasks (Apify Console)
+
+Try pre-configured runs directly before wiring MCP, n8n, or Clay:
+
+| Demo Task | Best For | Open in Apify Console |
+| :--- | :--- | :--- |
+| **1-Shot MCP Agent Verdict Mode** | Testing `<= 500 B` agent verdicts | [Run Task](https://console.apify.com/actors/tasks/DIxa8mvmbJkNEXLPx) |
+| **Zillow / Redfin Chaining + Underwriting** | Listing prices + `priceToTractMedianRatio` | [Run Task](https://console.apify.com/actors/tasks/zC6ror8qA8O3bEzuV) |
+| **Miami & Coastal SFHA Flood Batch** | Coastal Zone AE/VE, BFE & FIRM panels | [Run Task](https://console.apify.com/actors/tasks/aF1gBzXHV3OgoPYeC) |
+| **CRE Environmental Pre-Screen (2 mi)** | Full EPA ECHO, RCRA & Superfund list | [Run Task](https://console.apify.com/actors/tasks/CR97kC9xgFNIQ7CGN) |
+| **Minimal Field-Projected Triage** | 6-key ultra-lean Clay/webhook payloads | [Run Task](https://console.apify.com/actors/tasks/Ha7BlBhYalOn6wZtk) |
+| **Nationwide Portfolio Audit** | 5-city full 4-module batch + `portfolioRollup` | [Run Task](https://console.apify.com/actors/tasks/0B3vDbySPSttC0sxi) |
+
+---
+
 ## Input Reference
 
 | Field | Type | Default | Description |
