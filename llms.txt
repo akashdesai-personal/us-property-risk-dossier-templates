@@ -5,10 +5,12 @@
 ## Live Endpoints
 - Apify Store: https://apify.com/enthralled_watermill_ang/us-property-risk-dossier
 - Pinned Apify MCP Server: https://mcp.apify.com/?actors=enthralled_watermill_ang~us-property-risk-dossier
+- Official MCP Registry: https://registry.modelcontextprotocol.io/v0/servers?search=us-property-risk-dossier (`io.github.akashdesai-personal/us-property-risk-dossier`)
 - Public Templates & 20-City Benchmark: https://github.com/akashdesai-personal/us-property-risk-dossier-templates
 
 ## Pricing & Guardrails
 - Pay-Per-Event: $0.008 per verified property dossier ($8.00 / 1,000; Apify Bronze/Silver/Gold discounts enabled).
+- Free Preview Mode: Pass `"mode": "preview"` ($0.00) to inspect coverage metadata and a static schema sample for `1600 Ocean Dr, Miami Beach, FL 33139` before running live `"mode": "unlock"` lookups.
 - Zero-Charge Guarantee: $0.00 charged on invalid addresses, upstream 429/503/timeouts, or partial outages.
 - Permissions: LIMITED_PERMISSIONS (eligible for automatic discovery in mcp.apify.com).
 
