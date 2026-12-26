@@ -23,3 +23,5 @@ const res = await fetch(endpoint, {
 if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
 const items = await res.json();
 console.log(JSON.stringify(items, null, 2));
+
+export {};
